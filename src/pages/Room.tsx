@@ -4,18 +4,18 @@ import { useAuth } from "../context/AuthContext";
 import { useWebRTC } from "../hooks/useWebRTC";
 import { Button } from "../components/ui/Button";
 import { ParticipantCard } from "../components/ParticipantCard";
-import { Mic, MicOff, PhoneOff, Copy, Check, MessageSquare, Settings } from "lucide-react";
+import { Mic, MicOff, PhoneOff, MessageSquare, Settings } from "lucide-react";
 import { Header } from "../components/Header";
 import { ChatPanel } from "../components/chat/ChatPanel";
 import { AudioSettings } from "../components/AudioSettings";
 import { ConnectionMonitor } from "../components/ConnectionMonitor";
 import { AudioProcessingOptions } from "../utils/audioProcessor";
+import { GENERAL_ROOMS } from "../config/rooms";
 
 export function Room() {
   const { roomId } = useParams<{ roomId: string }>();
   const { user, userDisplayName } = useAuth();
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   
@@ -56,6 +56,8 @@ export function Room() {
     return user && userDisplayName ? { uid: user.uid, displayName: userDisplayName } : null;
   }, [user, userDisplayName]);
 
+  const roomInfo = GENERAL_ROOMS.find((r) => r.id === roomId);
+
   const { participants, isMuted, toggleMute, speakingPeers, voiceLevel, isSelfMonitoring, toggleSelfMonitor, peerConnections, connectionState, changeInputDevice, changeOutputDevice } = useWebRTC(
     roomId || null,
     webRTCUser,
@@ -87,14 +89,6 @@ export function Room() {
   // Use connectionState from hook - it properly tracks state changes
   const hasActiveConnection = connectionState === 'connected';
 
-  const copyRoomId = () => {
-    if (roomId) {
-      navigator.clipboard.writeText(roomId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   const handleLeave = () => {
     navigate("/");
   };
@@ -103,26 +97,18 @@ export function Room() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
-      <Header />
+      <Header roomId={roomId} />
       
       <main className="flex-1 container mx-auto px-4 pt-24 pb-8 flex flex-col">
         {/* Room Info */}
         <div className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
           <div>
-            <h2 className="text-2xl font-bold">Room</h2>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-muted-foreground font-mono bg-secondary px-2 py-1 rounded text-sm">
-                {roomId}
-              </span>
-              <button
-                onClick={copyRoomId}
-                className="p-1 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
-                title="Copy Room ID"
-                aria-label="Copy Room ID to clipboard"
-              >
-                {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-              </button>
-            </div>
+            <h2 className="text-2xl font-bold flex items-center gap-2">
+              {roomInfo?.icon} {roomInfo?.name || "Sohbet Odası"}
+            </h2>
+            <p className="text-muted-foreground text-sm mt-1">
+              {roomInfo?.description || "Sesli sohbete hoş geldiniz"}
+            </p>
           </div>
           
           {/* Connection Monitor */}

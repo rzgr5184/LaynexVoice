@@ -1,24 +1,18 @@
 {
-  "name": "kiskord",
+  "name": "laynexvoice",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Privacy-focused P2P voice chat with Discord-quality audio processing",
-  "homepage": "https://kiskord.netlify.app",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Lafun-code/kiskord.git"
-  },
+  "description": "LaynexVoice - Sesli Sohbet Platformu",
   "keywords": [
     "webrtc",
     "voice-chat",
     "p2p",
     "react",
     "typescript",
-    "rnnoise",
-    "audio-processing"
+    "laynexvoice"
   ],
-  "author": "Kiskord Team",
+  "author": "LaynexVoice",
   "license": "MIT",
   "scripts": {
     "dev": "vite",

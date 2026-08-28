@@ -1,43 +1,47 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { v4 as uuidv4 } from "uuid";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { useAuth } from "../context/AuthContext";
-import { Headphones, AlertCircle, Sparkles, Users, Lock, Zap, Github } from "lucide-react";
+import { Headphones, AlertCircle, Sparkles, Users, Lock, Zap } from "lucide-react";
+import { GENERAL_ROOMS } from "../config/rooms";
+import { db } from "../firebase";
+import { collection, onSnapshot } from "firebase/firestore";
 
 export function Lobby() {
   const [displayName, setDisplayName] = useState("");
-  const [roomId, setRoomId] = useState("");
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [participantCounts, setParticipantCounts] = useState<Record<string, number>>({});
   const navigate = useNavigate();
   const { signIn } = useAuth();
 
-  const handleCreateRoom = async () => {
-    if (!displayName.trim()) return;
-    setIsJoining(true);
-    setError(null);
-    try {
-      await signIn(displayName);
-      const newRoomId = uuidv4();
-      navigate(`/room/${newRoomId}`);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to create room. Please check your internet connection and Firebase configuration.";
-      setError(errorMessage);
-      setIsJoining(false);
-    }
-  };
+  useEffect(() => {
+    const unsubscribes = GENERAL_ROOMS.map((room) => {
+      const roomRef = collection(db, "rooms", room.id, "participants");
+      return onSnapshot(roomRef, (snapshot) => {
+        setParticipantCounts((prev) => ({
+          ...prev,
+          [room.id]: snapshot.size,
+        }));
+      });
+    });
 
-  const handleJoinRoom = async () => {
-    if (!displayName.trim() || !roomId.trim()) return;
+    return () => unsubscribes.forEach((unsub) => unsub());
+  }, []);
+
+  const handleJoinRoom = async (roomId: string) => {
+    if (!displayName.trim()) {
+      setError("Lütfen isminizi girin");
+      return;
+    }
     setIsJoining(true);
     setError(null);
     try {
       await signIn(displayName);
       navigate(`/room/${roomId}`);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to join room. Please check your internet connection and Firebase configuration.";
+      const errorMessage = error instanceof Error ? error.message : "Bağlantı hatası, tekrar deneyin";
       setError(errorMessage);
       setIsJoining(false);
     }
@@ -59,29 +63,30 @@ export function Lobby() {
         </div>
         <div>
           <h1 className="text-5xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-            Kiskord
+            LaynexVoice
           </h1>
           <p className="text-muted-foreground max-w-md mt-3 flex items-center justify-center gap-2">
             <Sparkles className="h-4 w-4 text-purple-400" />
-            P2P Voice Chat · No Sign-up · Crystal Clear Audio
+            Sesli Sohbet Platformu
           </p>
         </div>
         
         {/* Feature Pills */}
         <div className="flex flex-wrap justify-center gap-2 mt-4">
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/50 rounded-full text-xs text-muted-foreground border border-border/50">
-            <Lock className="h-3 w-3 text-green-400" /> Private P2P
+            <Lock className="h-3 w-3 text-green-400" /> Özel P2P
           </div>
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/50 rounded-full text-xs text-muted-foreground border border-border/50">
-            <Zap className="h-3 w-3 text-yellow-400" /> Low Latency
+            <Zap className="h-3 w-3 text-yellow-400" /> Düşük Gecikme
           </div>
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/50 rounded-full text-xs text-muted-foreground border border-border/50">
-            <Users className="h-3 w-3 text-blue-400" /> Multi-Party
+            <Users className="h-3 w-3 text-blue-400" /> Çoklu Katılımcı
           </div>
         </div>
       </div>
 
-      <div className="w-full max-w-sm space-y-4 bg-secondary/40 p-8 rounded-2xl border border-border/50 backdrop-blur-xl shadow-2xl relative z-10">
+      {/* Name Input */}
+      <div className="w-full max-w-sm space-y-4 bg-secondary/40 p-6 rounded-2xl border border-border/50 backdrop-blur-xl shadow-2xl relative z-10">
         {error && (
           <div className="flex items-start gap-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
             <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
@@ -91,78 +96,47 @@ export function Lobby() {
 
         <div className="space-y-2">
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-            Display Name
+            İsmin
           </label>
           <Input
-            placeholder="Enter your nickname"
+            placeholder="Ismini gir..."
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             disabled={isJoining}
           />
         </div>
-
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-muted" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">
-              Start
-            </span>
-          </div>
-        </div>
-
-        <Button
-          className="w-full"
-          size="lg"
-          onClick={handleCreateRoom}
-          disabled={!displayName.trim() || isJoining}
-        >
-          {isJoining ? "Connecting..." : "Create New Room"}
-        </Button>
-
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-muted" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-secondary/40 px-2 text-muted-foreground">
-              Or Join Existing
-            </span>
-          </div>
-        </div>
-
-        <div className="flex space-x-2">
-          <Input
-            placeholder="Room ID"
-            value={roomId}
-            onChange={(e) => setRoomId(e.target.value)}
-            disabled={isJoining}
-            className="font-mono"
-          />
-          <Button
-            variant="secondary"
-            onClick={handleJoinRoom}
-            disabled={!displayName.trim() || !roomId.trim() || isJoining}
-          >
-            {isJoining ? "..." : "Join"}
-          </Button>
-        </div>
       </div>
-      
+
+      {/* Room Cards */}
+      <div className="w-full max-w-3xl grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
+        {GENERAL_ROOMS.map((room) => (
+          <button
+            key={room.id}
+            onClick={() => handleJoinRoom(room.id)}
+            disabled={!displayName.trim() || isJoining}
+            className="group relative overflow-hidden rounded-2xl border border-border/50 bg-secondary/40 p-6 backdrop-blur-xl shadow-2xl transition-all duration-300 hover:scale-105 hover:border-purple-500/50 hover:shadow-purple-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            <div className="relative z-10 flex flex-col items-center text-center space-y-3">
+              <span className="text-4xl">{room.icon}</span>
+              <h3 className="text-xl font-bold text-foreground">{room.name}</h3>
+              <p className="text-sm text-muted-foreground">{room.description}</p>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Users className="h-3 w-3" />
+                <span>{participantCounts[room.id] || 0} kişi</span>
+              </div>
+              <div className={`w-full py-2 rounded-lg bg-gradient-to-r ${room.color} text-white font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300`}>
+                {isJoining ? "Bağlanıyor..." : "Katıl →"}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+
       {/* Footer */}
       <div className="relative z-10 flex flex-col items-center gap-3 text-center">
-        <a
-          href="https://github.com/Lafun-code/kiskord"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-all hover:scale-105"
-        >
-          <Github className="h-4 w-4" />
-          Open Source on GitHub
-        </a>
         <p className="text-xs text-muted-foreground/60">
-          Made with 💜 · No data stored · End-to-end private
+          LaynexVoice · Sesli Sohbet Platformu
         </p>
       </div>
     </div>
